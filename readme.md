@@ -35,12 +35,14 @@ This repository also includes a generic "whitelabel" `KeyBindings-Whitelabel.xml
 
 ## 🔍 RenoiseKeys for Alfred (macOS)
 
-If you use [Alfred](https://www.alfredapp.com/) on a Mac, you can search your Renoise shortcuts without leaving your workflow!
+If you use [Alfred](https://www.alfredapp.com/) on a Mac, you can search your Renoise shortcuts without leaving your workflow — and point it to your own `KeyBindings.xml` with no hardcoded paths!
 
 1. Download or locate the `RenoiseKeys for Alfred.alfredworkflow` file in this repository.
-2. Double-click the file to import the workflow into Alfred.
-3. Bring up Alfred and type `rk <search term>` (e.g., `rk render pattern`) to instantly find the keyboard shortcut.
-4. Press `Enter` on any result to copy the shortcut directly to your clipboard!
+2. Double-click the file to import the workflow into Alfred. On import, Alfred will prompt you with a **Renoise KeyBindings.xml** file picker where you can drag-and-drop or browse for your custom XML (or leave it blank to use the bundled defaults).
+3. Bring up Alfred and type `rk` (or `rk <search term>`, e.g., `rk render pattern`) to instantly find the keyboard shortcut.
+   * If you haven't selected a custom file yet, `rk` will also show a **"Set your custom Renoise KeyBindings.xml..."** prompt at the top of results.
+4. Press `Enter` on any shortcut to copy/paste it directly.
+5. Anytime you update your Renoise keybindings, run **`rkset`** in Alfred (or open **Configure Workflow...** in Alfred Preferences) to pick your latest `KeyBindings.xml` file.
 
 ---
 
