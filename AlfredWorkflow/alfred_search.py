@@ -88,7 +88,11 @@ def search_bindings(query):
     matches = []
     for category in root.findall(".//Category"):
         cat_id_elem = category.find("Identifier")
-        cat_name = cat_id_elem.text.strip() if cat_id_elem is not None and cat_id_elem.text else "Unknown"
+        cat_name = (
+            cat_id_elem.text.strip()
+            if cat_id_elem is not None and cat_id_elem.text
+            else "Unknown"
+        )
 
         for keybinding in category.findall(".//KeyBinding"):
             topic_elem = keybinding.find("Topic")
@@ -117,10 +121,17 @@ def search_bindings(query):
                 matches.append(
                     {
                         "title": binding,
-                        "subtitle": f"{key}   |   [{cat_name} ➔ {topic}]",
-                        "arg": key,  # Copied to clipboard on Enter
+                        "subtitle": f"{key}   |   [{cat_name} ➔ {topic}]   •   ↩ Run in Renoise   ⌘↩ Copy",
+                        "arg": key,
                         "valid": True,
-                        "text": {"copy": key, "largetype": key},
+                        "mods": {
+                            "cmd": {
+                                "valid": True,
+                                "arg": key,
+                                "subtitle": f"Copy '{key}' to clipboard",
+                            }
+                        },
+                        "text": {"copy": key, "largetype": f"{binding}\n{key}"},
                     }
                 )
 

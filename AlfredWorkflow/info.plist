@@ -18,6 +18,16 @@
 				<key>vitoclose</key>
 				<false/>
 			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>CE7EFD46-B034-48C8-AD96-9B886BCB2168</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Copy shortcut to clipboard</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 		</array>
 		<key>A1B2C3D4-1111-4A1B-8C2D-000000000001</key>
 		<array>
@@ -35,7 +45,7 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
-				<string>CE7EFD46-B034-48C8-AD96-9B886BCB2168</string>
+				<string>A1B2C3D4-5555-4A1B-8C2D-000000000005</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -70,11 +80,24 @@
 				<false/>
 			</dict>
 		</array>
+		<key>A1B2C3D4-5555-4A1B-8C2D-000000000005</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>A1B2C3D4-4444-4A1B-8C2D-000000000004</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 	</dict>
 	<key>createdby</key>
 	<string>trueschool</string>
 	<key>description</key>
-	<string>Search your Renoise keybindings from Alfred</string>
+	<string>Search and trigger your Renoise keybindings directly from Alfred</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
@@ -85,7 +108,7 @@
 			<key>config</key>
 			<dict>
 				<key>autopaste</key>
-				<true/>
+				<false/>
 				<key>clipboardtext</key>
 				<string>{query}</string>
 				<key>ignoredynamicplaceholders</key>
@@ -134,9 +157,9 @@
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
-				<string>Search shortcuts or press Enter to set your custom KeyBindings.xml</string>
+				<string>↩ Run shortcut in Renoise • ⌘↩ Copy shortcut</string>
 				<key>title</key>
-				<string>RenoiseKeys - Search Renoise Shortcuts...</string>
+				<string>RenoiseKeys — Search &amp; Run Renoise Shortcuts</string>
 				<key>type</key>
 				<integer>0</integer>
 				<key>withspace</key>
@@ -170,7 +193,7 @@
 					</dict>
 				</array>
 				<key>elselabel</key>
-				<string>Copy Shortcut</string>
+				<string>Send to Renoise</string>
 				<key>hideelse</key>
 				<false/>
 			</dict>
@@ -246,15 +269,42 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>script</key>
+				<string>python3 send_key.py "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>A1B2C3D4-5555-4A1B-8C2D-000000000005</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
 	</array>
 	<key>readme</key>
-	<string>Search your Renoise KeyBindings.xml right from Alfred!
+	<string>Search and trigger your Renoise KeyBindings.xml right from Alfred!
 
-• Type `rk` (or `rk &lt;search term&gt;`) to search shortcuts and press Enter to copy/paste the key combo.
+• Type `rk` (or `rk &lt;search term&gt;`) to search shortcuts:
+  – Press ↩ (Enter) to activate Renoise and execute the shortcut directly.
+  – Press ⌘↩ (Cmd+Enter) to copy the shortcut text to your clipboard instead.
 • Set or update your personal KeyBindings.xml anytime via:
   1. Workflow Configuration (Configure Workflow… → Renoise KeyBindings.xml) — drag &amp; drop or browse for your file.
   2. Type `rkset` in Alfred to open a native macOS file picker and choose your latest KeyBindings.xml.
-  3. If no custom file is set yet, `rk` will prompt you at the top of results to select one while falling back to the bundled defaults.
+  3. If no custom file is set yet, `rk` prompts you at the top of results to pick one while falling back to bundled defaults.
+
+Note: Executing shortcuts in Renoise requires macOS Accessibility permission for Alfred (System Settings → Privacy &amp; Security → Accessibility).
 
 More info: https://github.com/trueschool/Renoise-Keystrokes-Guide</string>
 	<key>uidata</key>
@@ -292,14 +342,21 @@ More info: https://github.com/trueschool/Renoise-Keystrokes-Guide</string>
 			<key>xpos</key>
 			<real>740</real>
 			<key>ypos</key>
-			<real>280</real>
+			<real>220</real>
+		</dict>
+		<key>A1B2C3D4-5555-4A1B-8C2D-000000000005</key>
+		<dict>
+			<key>xpos</key>
+			<real>520</real>
+			<key>ypos</key>
+			<real>150</real>
 		</dict>
 		<key>CE7EFD46-B034-48C8-AD96-9B886BCB2168</key>
 		<dict>
 			<key>xpos</key>
 			<real>520</real>
 			<key>ypos</key>
-			<real>110</real>
+			<real>20</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -329,7 +386,7 @@ More info: https://github.com/trueschool/Renoise-Keystrokes-Guide</string>
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.1</string>
+	<string>1.2</string>
 	<key>webaddress</key>
 	<string>tedcurran.net</string>
 </dict>
