@@ -1,23 +1,35 @@
 # RenoiseKeys 🎹
 
-A beautifully formatted, searchable, and printable HTML cheat sheet for [Renoise](https://www.renoise.com/) tracker keyboard shortcuts. 
+A beautifully formatted, searchable, and printable HTML cheat sheet for [Renoise](https://www.renoise.com/) tracker keyboard shortcuts.
 
-This repository includes a generic "whitelabel" version using Renoise's default keybindings, an **Alfred Workflow** (for macOS), and a **Python generator script** so you can build a custom guide from your own modified Renoise keybindings!
+Open `RenoiseKeys.html` in any browser to browse the built-in shortcuts — or **drag and drop any Renoise `KeyBindings.xml` file** (or browse for it on your device) to display your own custom keybindings live in the same cyberpunk visual style, with no setup or scripts required!
+
+This repository also includes a generic "whitelabel" `KeyBindings-Whitelabel.xml` using Renoise's default keybindings, an **Alfred Workflow** (for macOS), and an optional **Python generator script** if you want to permanently bake a custom XML file into `RenoiseKeys.html`.
 
 ## Features
-* 🎨 **Interactive HTML Guide**: A cyberpunk-themed, searchable, categorised cheat sheet.
-* 🖨 **Print-Ready**: Includes CSS optimized for printing a physical copy.
+* 📂 **Drag & Drop / Device File Picker**: Drop any Renoise `KeyBindings.xml` anywhere onto `RenoiseKeys.html` or click **Browse Device...** to parse and display your custom keybindings instantly in the browser (100% local — nothing is uploaded).
+* 💾 **Remembers Your Last File**: Custom XML files loaded in the browser are saved in `localStorage`, with a one-click **Reset Default** button to restore the built-in guide.
+* 🎨 **Interactive HTML Guide**: A cyberpunk-themed, searchable, categorized cheat sheet with live match counts and category jump links.
+* 🖨 **Print-Ready**: Includes a **Print** button and CSS optimized for printing a clean 3-column physical copy.
 * 🔍 **Alfred Workflow (macOS)**: Instantly search your shortcuts system-wide using the `rk` keyword.
-* 🛠 **Customizable**: Feed it *your* custom Renoise keybindings to create a personalized guide.
+* 🛠 **Optional Static Generator**: Includes `generate_guide.py` to bake any `KeyBindings.xml` directly into `RenoiseKeys.html` as the built-in default.
 
 ---
 
-## 🚀 Getting Started (Default Keybindings)
+## 🚀 Getting Started
 
-If you use the default Renoise keybindings, you don't need to generate anything! 
+1. Open `RenoiseKeys.html` in any web browser.
+2. Use the search bar to filter shortcuts by action, key combo, topic, or category, or click any category in the top navigation bar to jump straight to it.
+3. To display **your own custom Renoise keybindings**:
+   * **Drag and drop** your `KeyBindings.xml` anywhere onto the page, **or**
+   * Click **Browse Device...** and select your `KeyBindings.xml` from your computer.
 
-1. Simply open `RenoiseKeys.html` in any web browser.
-2. Use the search bar at the top to filter for specific shortcuts, or click the categories to jump around.
+### Where to find your `KeyBindings.xml`
+* **macOS:** `~/Library/Preferences/Renoise/V3.x.x/KeyBindings.xml` *(Tip: press `Cmd + Shift + G` inside the macOS file dialog to paste the folder path directly)*
+* **Windows:** `%appdata%\Renoise\V3.x.x\KeyBindings.xml`
+* **Linux:** `~/.renoise/V3.x.x/KeyBindings.xml`
+
+*(You can also export it directly from within Renoise via **Preferences → Keys → Export**.)*
 
 ---
 
@@ -27,45 +39,32 @@ If you use [Alfred](https://www.alfredapp.com/) on a Mac, you can search your Re
 
 1. Download or locate the `RenoiseKeys for Alfred.alfredworkflow` file in this repository.
 2. Double-click the file to import the workflow into Alfred.
-3. Bring up Alfred and type `rk <search term>` (e.g., `rk render pattern`) to instantly find the keyboard shortcut. 
+3. Bring up Alfred and type `rk <search term>` (e.g., `rk render pattern`) to instantly find the keyboard shortcut.
 4. Press `Enter` on any result to copy the shortcut directly to your clipboard!
 
 ---
 
-## 🛠 Generate Your Own Custom Guide
+## 🛠 Optional: Bake a Custom Default into `RenoiseKeys.html`
 
-If you heavily customize your Renoise shortcuts, the default guide won't match your workflow. You can use the included Python script to regenerate the HTML file using your own personal `KeyBindings.xml`.
+You no longer need Python just to view your own keybindings in `RenoiseKeys.html` — just drop or browse for your XML file in the browser. However, if you want to permanently embed a specific `KeyBindings.xml` into `RenoiseKeys.html` as its built-in default (for example, to host or share a pre-populated guide):
 
 ### Prerequisites
 * Python 3 installed on your machine.
 
 ### Instructions
 
-1. **Locate your custom `KeyBindings.xml`**
-   * **macOS:** `~/Library/Preferences/Renoise/V3.x.x/KeyBindings.xml`
-   * **Windows:** `%appdata%\Renoise\V3.x.x\KeyBindings.xml`
-   * **Linux:** `~/.renoise/V3.x.x/KeyBindings.xml`
-   *(You can also export this directly from within Renoise's preferences).*
-
-2. **Copy the XML file to this folder**
-   Place your `KeyBindings.xml` in the same directory as the script.
-
-3. **Update the Python Script**
-   Open `generate_guide.py` in a text editor and ensure the `xml_path` matches your file name. If you named it `KeyBindings.xml`, change line 7 to:
-   ```python
-   xml_path = "KeyBindings.xml"
-   ```
-
-4. **Run the Script**
-   Open your terminal, navigate to this folder, and run:
+1. Place your `KeyBindings.xml` in this folder.
+2. Run the generator script (defaults to `KeyBindings.xml` if present, otherwise `KeyBindings-Whitelabel.xml`):
    ```bash
    python3 generate_guide.py
    ```
-
-5. **Done!**
-   The script will extract all mapped keybindings from your XML file and automatically inject them into `RenoiseKeys.html`. Open the HTML file to see your personalized shortcuts.
+   Or pass a specific XML file path explicitly:
+   ```bash
+   python3 generate_guide.py KeyBindings-Whitelabel.xml
+   ```
+3. Open `RenoiseKeys.html` to see the updated built-in shortcuts.
 
 ---
 
 ## 🤝 Contributions
-Pull requests are welcome! If you want to improve the HTML/CSS styling or optimize the Python parsing, feel free to fork and submit a PR.
+Pull requests are welcome! If you want to improve the HTML/CSS styling, client-side XML loader, Alfred workflow, or Python generator, feel free to fork and submit a PR.
