@@ -4,11 +4,13 @@ Synthesize a Renoise keystroke combo on macOS using CoreGraphics (CGEvent).
 
 Zero third-party dependencies — uses macOS system frameworks via ctypes.
 Usage:
-    python3 send_key.py "Command + I" [--delay 0.08] [--no-activate] [--dry-run]
+    python3 send_key.py "Command + I" [--delay 0.15] [--no-activate] [--dry-run]
+    python3 send_key.py --check-accessibility [--prompt]
 """
 
 import argparse
 import ctypes
+import os
 import subprocess
 import sys
 import time
@@ -124,7 +126,6 @@ def parse_combo(combo_str):
         raise ValueError("Empty key combination.")
 
     flags = 0
-    # All parts except the last are treated as modifiers
     for mod in parts[:-1]:
         mod_l = mod.lower()
         if mod_l not in MODIFIER_FLAGS:
@@ -149,28 +150,50 @@ def parse_combo(combo_str):
     raise ValueError(f"Unsupported key '{key_part}' in '{combo_str}'.")
 
 
-def is_accessibility_trusted():
+def is_accessibility_trusted(prompt=False):
     try:
         app_services = ctypes.CDLL(
             "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
         )
-        app_services.AXIsProcessTrusted.restype = ctypes.c_bool
-        return bool(app_services.AXIsProcessTrusted())
-    except OSError:
+        if not prompt:
+            app_services.AXIsProcessTrusted.restype = ctypes.c_bool
+            return bool(app_services.AXIsProcessTrusted())
+
+        cf = ctypes.CDLL(
+            "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+        )
+        app_services.AXIsProcessTrustedWithOptions.argtypes = [ctypes.c_void_p]
+        app_services.AXIsProcessTrustedWithOptions.restype = ctypes.c_bool
+
+        cf.CFDictionaryCreate.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_long,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+        ]
+        cf.CFDictionaryCreate.restype = ctypes.c_void_p
+        cf.CFRelease.argtypes = [ctypes.c_void_p]
+
+        prompt_key = ctypes.c_void_p.in_dll(app_services, "kAXTrustedCheckOptionPrompt")
+        cf_true = ctypes.c_void_p.in_dll(cf, "kCFBooleanTrue")
+
+        keys = (ctypes.c_void_p * 1)(prompt_key.value)
+        vals = (ctypes.c_void_p * 1)(cf_true.value)
+        opts = cf.CFDictionaryCreate(None, keys, vals, 1, None, None)
+        try:
+            return bool(app_services.AXIsProcessTrustedWithOptions(opts))
+        finally:
+            if opts:
+                cf.CFRelease(opts)
+    except (OSError, ValueError):
         return True
 
 
 def is_renoise_running():
-    proc = subprocess.run(
-        [
-            "osascript",
-            "-e",
-            'tell application "System Events" to (name of processes) contains "Renoise"',
-        ],
-        capture_output=True,
-        text=True,
-    )
-    return proc.returncode == 0 and proc.stdout.strip().lower() == "true"
+    proc = subprocess.run(["pgrep", "-x", "Renoise"], capture_output=True, text=True)
+    return proc.returncode == 0 and bool(proc.stdout.strip())
 
 
 def activate_renoise():
@@ -185,7 +208,7 @@ def post_keystroke(keycode, flags, is_mod_trigger=False):
     cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
     cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
 
-    cg.CGEventSourceCreate.argtypes = [ctypes.c_uint32]
+    cg.CGEventSourceCreate.argtypes = [ctypes.c_int32]
     cg.CGEventSourceCreate.restype = ctypes.c_void_p
 
     cg.CGEventCreateKeyboardEvent.argtypes = [
@@ -200,17 +223,19 @@ def post_keystroke(keycode, flags, is_mod_trigger=False):
     cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
     cf.CFRelease.argtypes = [ctypes.c_void_p]
 
-    kCGEventSourceStateHIDSystemState = 1
-    kCGHIDEventTap = 0
+    # Private source isolates synthetic flags from physical keys the user may still be releasing.
+    # Session tap (1) routes cleanly to the active app window and avoids hardware HID traps.
+    kCGEventSourceStatePrivate = -1
+    kCGSessionEventTap = 1
     kCGEventFlagsChanged = 12
 
-    source = cg.CGEventSourceCreate(kCGEventSourceStateHIDSystemState)
+    source = cg.CGEventSourceCreate(kCGEventSourceStatePrivate)
     try:
         if is_mod_trigger:
             ev_down = cg.CGEventCreateKeyboardEvent(source, keycode, True)
             cg.CGEventSetType(ev_down, kCGEventFlagsChanged)
             cg.CGEventSetFlags(ev_down, flags)
-            cg.CGEventPost(kCGHIDEventTap, ev_down)
+            cg.CGEventPost(kCGSessionEventTap, ev_down)
             cf.CFRelease(ev_down)
 
             time.sleep(0.025)
@@ -218,33 +243,43 @@ def post_keystroke(keycode, flags, is_mod_trigger=False):
             ev_up = cg.CGEventCreateKeyboardEvent(source, keycode, False)
             cg.CGEventSetType(ev_up, kCGEventFlagsChanged)
             cg.CGEventSetFlags(ev_up, 0)
-            cg.CGEventPost(kCGHIDEventTap, ev_up)
+            cg.CGEventPost(kCGSessionEventTap, ev_up)
             cf.CFRelease(ev_up)
         else:
             ev_down = cg.CGEventCreateKeyboardEvent(source, keycode, True)
             cg.CGEventSetFlags(ev_down, flags)
-            cg.CGEventPost(kCGHIDEventTap, ev_down)
+            cg.CGEventPost(kCGSessionEventTap, ev_down)
             cf.CFRelease(ev_down)
 
-            time.sleep(0.015)
+            time.sleep(0.02)
 
             ev_up = cg.CGEventCreateKeyboardEvent(source, keycode, False)
             cg.CGEventSetFlags(ev_up, flags)
-            cg.CGEventPost(kCGHIDEventTap, ev_up)
+            cg.CGEventPost(kCGSessionEventTap, ev_up)
             cf.CFRelease(ev_up)
     finally:
         if source:
             cf.CFRelease(source)
 
 
+def write_status(path, text):
+    if not path:
+        return
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError:
+        pass
+
+
 def main():
     parser = argparse.ArgumentParser(description="Send a Renoise keystroke on macOS.")
-    parser.add_argument("combo", help='Renoise key combo, e.g. "Shift + Command + R"')
+    parser.add_argument("combo", nargs="?", help='Renoise key combo, e.g. "Shift + Command + R"')
     parser.add_argument(
         "--delay",
         type=float,
-        default=0.08,
-        help="Delay in seconds before posting the keystroke (default: 0.08)",
+        default=0.14,
+        help="Delay in seconds before posting the keystroke (default: 0.14)",
     )
     parser.add_argument(
         "--no-activate",
@@ -256,30 +291,64 @@ def main():
         action="store_true",
         help="Parse and validate the key combo without posting OS events",
     )
+    parser.add_argument(
+        "--check-accessibility",
+        action="store_true",
+        help="Check macOS Accessibility permission and exit 0 if trusted, 1 otherwise",
+    )
+    parser.add_argument(
+        "--prompt",
+        action="store_true",
+        help="Trigger the macOS Accessibility prompt if not trusted",
+    )
+    parser.add_argument(
+        "--status-file",
+        default="",
+        help="Optional path to write OK or ERROR:<message> for caller diagnostics",
+    )
     args = parser.parse_args()
+
+    if args.check_accessibility:
+        trusted = is_accessibility_trusted(prompt=args.prompt)
+        msg = "TRUSTED" if trusted else "NOT_TRUSTED"
+        print(msg)
+        write_status(args.status_file, msg)
+        return 0 if trusted else 1
+
+    if not args.combo:
+        parser.error("combo is required unless --check-accessibility is set")
 
     try:
         keycode, flags, is_mod_trigger = parse_combo(args.combo)
     except ValueError as exc:
-        print(f"Cannot run shortcut: {exc}")
+        msg = f"Cannot run shortcut: {exc}"
+        print(msg)
+        write_status(args.status_file, f"ERROR:{msg}")
         return 1
 
     if args.dry_run:
-        print(
-            f"OK combo={args.combo!r} keycode=0x{keycode:02X} flags=0x{flags:X} mod_trigger={is_mod_trigger}"
+        msg = (
+            f"OK combo={args.combo!r} keycode=0x{keycode:02X} "
+            f"flags=0x{flags:X} mod_trigger={is_mod_trigger}"
         )
+        print(msg)
+        write_status(args.status_file, msg)
         return 0
 
-    if not is_accessibility_trusted():
-        print(
-            "Accessibility permission required: enable Alfred (or Renoise) in "
-            "System Settings → Privacy & Security → Accessibility."
+    if not is_accessibility_trusted(prompt=args.prompt):
+        msg = (
+            "Accessibility permission required: enable Renoise (or Alfred) in "
+            "System Settings → Privacy & Security → Accessibility, then restart Renoise."
         )
+        print(msg)
+        write_status(args.status_file, f"ERROR:{msg}")
         return 1
 
     if not args.no_activate:
         if not is_renoise_running():
-            print("Renoise is not running — launch Renoise or press ⌘↩ to copy the shortcut instead.")
+            msg = "Renoise is not running — launch Renoise or press ⌘↩ to copy the shortcut instead."
+            print(msg)
+            write_status(args.status_file, f"ERROR:{msg}")
             return 1
         activate_renoise()
 
@@ -287,6 +356,7 @@ def main():
         time.sleep(args.delay)
 
     post_keystroke(keycode, flags, is_mod_trigger)
+    write_status(args.status_file, f"OK:{args.combo}")
     return 0
 
 
